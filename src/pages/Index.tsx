@@ -7,7 +7,9 @@ import { LeadCards } from '@/components/LeadCards'
 import { LeadFormDialog } from '@/components/LeadFormDialog'
 import { useToast } from '@/hooks/use-toast'
 import { getLeads, createLead, updateLead, deleteLead } from '@/services/leads'
+import { getServicos, Servico } from '@/services/servicos'
 import { useRealtime } from '@/hooks/use-realtime'
+import { Dashboard } from '@/components/Dashboard'
 import { getErrorMessage } from '@/lib/pocketbase/errors'
 import {
   AlertDialog,
@@ -22,6 +24,7 @@ import {
 
 export default function Index() {
   const [leads, setLeads] = useState<Lead[]>([])
+  const [servicos, setServicos] = useState<Servico[]>([])
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingLead, setEditingLead] = useState<Lead | null>(null)
   const [leadToDelete, setLeadToDelete] = useState<Lead | null>(null)
@@ -30,10 +33,11 @@ export default function Index() {
 
   const loadData = async () => {
     try {
-      const data = await getLeads()
-      setLeads(data)
+      const [leadsData, servicosData] = await Promise.all([getLeads(), getServicos()])
+      setLeads(leadsData)
+      setServicos(servicosData)
     } catch (err) {
-      toast({ title: 'Erro', description: 'Falha ao carregar leads.', variant: 'destructive' })
+      toast({ title: 'Erro', description: 'Falha ao carregar dados.', variant: 'destructive' })
     } finally {
       setIsLoading(false)
     }
@@ -44,6 +48,10 @@ export default function Index() {
   }, [])
 
   useRealtime('leads', () => {
+    loadData()
+  })
+
+  useRealtime('servicos', () => {
     loadData()
   })
 
@@ -92,6 +100,8 @@ export default function Index() {
           <Plus className="mr-2 h-4 w-4" /> Novo Lead
         </Button>
       </div>
+
+      {!isLoading && <Dashboard leads={leads} servicos={servicos} />}
 
       {isLoading ? (
         <div className="flex items-center justify-center h-64">

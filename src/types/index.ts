@@ -13,7 +13,9 @@ export const leadSchema = z.object({
     .max(new Date().getFullYear() + 1, 'Ano inválido'),
   km: z.coerce.number().min(0, 'KM não pode ser negativo'),
   endereco: z.string().min(5, 'Endereço é obrigatório'),
-  status: z.enum(['Novo Lead', 'Em Andamento', 'Convertido', 'Perdido']).default('Novo Lead'),
+  status: z
+    .enum(['Novo Lead', 'Em Andamento', 'Convertido', 'Negócio Fechado', 'Perdido'])
+    .default('Novo Lead'),
   created: z.string().optional(),
   updated: z.string().optional(),
 })
