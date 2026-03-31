@@ -18,3 +18,6 @@ export const getServicosByLead = (leadId: string) =>
     filter: `lead_id = "${leadId}"`,
     sort: '-data_servico',
   })
+
+export const createServico = (data: Partial<Servico>) =>
+  pb.collection('servicos').create<Servico>(data)
