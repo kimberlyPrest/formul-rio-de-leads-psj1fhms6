@@ -12,3 +12,9 @@ export interface Servico {
 
 export const getServicos = () =>
   pb.collection('servicos').getFullList<Servico>({ sort: '-data_servico' })
+
+export const getServicosByLead = (leadId: string) =>
+  pb.collection('servicos').getFullList<Servico>({
+    filter: `lead_id = "${leadId}"`,
+    sort: '-data_servico',
+  })

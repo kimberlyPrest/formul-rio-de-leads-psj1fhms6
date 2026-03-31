@@ -1,10 +1,13 @@
 import { useState, useEffect } from 'react'
 import { Lead } from '@/types'
 import { Button } from '@/components/ui/button'
-import { Plus, Users } from 'lucide-react'
+import { Plus, Users, LayoutList, Kanban } from 'lucide-react'
 import { LeadTable } from '@/components/LeadTable'
 import { LeadCards } from '@/components/LeadCards'
 import { LeadFormDialog } from '@/components/LeadFormDialog'
+import { KanbanBoard } from '@/components/KanbanBoard'
+import { LeadDetailModal } from '@/components/LeadDetailModal'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useToast } from '@/hooks/use-toast'
 import { getLeads, createLead, updateLead, deleteLead } from '@/services/leads'
 import { getServicos, Servico } from '@/services/servicos'
@@ -26,9 +29,12 @@ export default function Index() {
   const [leads, setLeads] = useState<Lead[]>([])
   const [servicos, setServicos] = useState<Servico[]>([])
   const [isModalOpen, setIsModalOpen] = useState(false)
+  const [isDetailModalOpen, setIsDetailModalOpen] = useState(false)
   const [editingLead, setEditingLead] = useState<Lead | null>(null)
+  const [selectedLead, setSelectedLead] = useState<Lead | null>(null)
   const [leadToDelete, setLeadToDelete] = useState<Lead | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const [viewMode, setViewMode] = useState<'kanban' | 'list'>('kanban')
   const { toast } = useToast()
 
   const loadData = async () => {
@@ -58,6 +64,11 @@ export default function Index() {
   const openForm = (lead?: Lead) => {
     setEditingLead(lead || null)
     setIsModalOpen(true)
+  }
+
+  const openDetail = (lead: Lead) => {
+    setSelectedLead(lead)
+    setIsDetailModalOpen(true)
   }
 
   const handleSave = async (leadData: Lead) => {
@@ -125,15 +136,50 @@ export default function Index() {
           </Button>
         </div>
       ) : (
-        <div className="space-y-4">
-          <div className="hidden md:block">
-            <LeadTable leads={leads} onEdit={openForm} onDelete={setLeadToDelete} />
+        <Tabs
+          value={viewMode}
+          onValueChange={(v) => setViewMode(v as 'kanban' | 'list')}
+          className="space-y-4"
+        >
+          <div className="flex justify-end">
+            <TabsList className="bg-slate-100/80 p-1">
+              <TabsTrigger
+                value="kanban"
+                className="data-[state=active]:bg-white data-[state=active]:shadow-sm text-sm"
+              >
+                <Kanban className="h-4 w-4 mr-2" />
+                Kanban
+              </TabsTrigger>
+              <TabsTrigger
+                value="list"
+                className="data-[state=active]:bg-white data-[state=active]:shadow-sm text-sm"
+              >
+                <LayoutList className="h-4 w-4 mr-2" />
+                Lista
+              </TabsTrigger>
+            </TabsList>
           </div>
-          <div className="block md:hidden">
-            <LeadCards leads={leads} onEdit={openForm} onDelete={setLeadToDelete} />
-          </div>
-        </div>
+
+          <TabsContent value="kanban" className="m-0 border-none p-0 outline-none">
+            <KanbanBoard leads={leads} onLeadClick={openDetail} />
+          </TabsContent>
+
+          <TabsContent value="list" className="m-0 border-none p-0 outline-none space-y-4">
+            <div className="hidden md:block">
+              <LeadTable leads={leads} onEdit={openForm} onDelete={setLeadToDelete} />
+            </div>
+            <div className="block md:hidden">
+              <LeadCards leads={leads} onEdit={openForm} onDelete={setLeadToDelete} />
+            </div>
+          </TabsContent>
+        </Tabs>
       )}
+
+      <LeadDetailModal
+        lead={selectedLead}
+        open={isDetailModalOpen}
+        onOpenChange={setIsDetailModalOpen}
+      />
 
       <LeadFormDialog
         open={isModalOpen}

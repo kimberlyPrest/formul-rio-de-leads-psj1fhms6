@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { leadSchema, Lead } from '@/types'
+import { Lead, leadSchema } from '@/types'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import {
   Form,
   FormControl,
@@ -11,9 +13,6 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form'
-import { Input } from '@/components/ui/input'
-import { Button } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/textarea'
 import {
   Select,
   SelectContent,
@@ -21,21 +20,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { formatPhone, formatPlate } from '@/lib/formatters'
-import { extractFieldErrors, getErrorMessage } from '@/lib/pocketbase/errors'
-import { useToast } from '@/hooks/use-toast'
 
-interface Props {
+interface LeadFormDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  lead?: Lead | null
+  lead: Lead | null
   onSave: (lead: Lead) => Promise<void>
 }
 
-export function LeadFormDialog({ open, onOpenChange, lead, onSave }: Props) {
-  const { toast } = useToast()
-  const [isSaving, setIsSaving] = useState(false)
-
+export function LeadFormDialog({ open, onOpenChange, lead, onSave }: LeadFormDialogProps) {
   const form = useForm<Lead>({
     resolver: zodResolver(leadSchema),
     defaultValues: {
@@ -72,158 +65,162 @@ export function LeadFormDialog({ open, onOpenChange, lead, onSave }: Props) {
   }, [open, lead, form])
 
   const onSubmit = async (data: Lead) => {
-    setIsSaving(true)
-    try {
-      await onSave(data)
-      onOpenChange(false)
-    } catch (err) {
-      const fieldErrors = extractFieldErrors(err)
-      if (Object.keys(fieldErrors).length > 0) {
-        Object.entries(fieldErrors).forEach(([field, message]) => {
-          form.setError(field as any, { type: 'server', message })
-        })
-      } else {
-        toast({ title: 'Erro', description: getErrorMessage(err), variant: 'destructive' })
-      }
-    } finally {
-      setIsSaving(false)
-    }
+    await onSave(data)
+    onOpenChange(false)
   }
-
-  const renderInput = (
-    name: any,
-    label: string,
-    placeholder: string,
-    formatFn?: any,
-    type = 'text',
-  ) => (
-    <FormField
-      control={form.control}
-      name={name}
-      render={({ field }) => (
-        <FormItem>
-          <FormLabel className="text-slate-700">{label}</FormLabel>
-          <FormControl>
-            <Input
-              type={type}
-              placeholder={placeholder}
-              className="border-slate-300 focus-visible:ring-indigo-600"
-              {...field}
-              onChange={(e) => {
-                const val = formatFn ? formatFn(e.target.value) : e.target.value
-                field.onChange(val)
-              }}
-            />
-          </FormControl>
-          <FormMessage />
-        </FormItem>
-      )}
-    />
-  )
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl bg-white sm:rounded-xl">
+      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="text-xl font-bold text-slate-900">
-            {lead ? 'Editar Lead' : 'Novo Lead'}
-          </DialogTitle>
+          <DialogTitle>{lead ? 'Editar Lead' : 'Novo Lead'}</DialogTitle>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5 mt-4">
-            <div className="space-y-4">
-              <h3 className="text-sm font-semibold text-indigo-600 uppercase tracking-wider">
-                Informações Pessoais
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {renderInput('nome', 'Nome', 'Ex: João Silva')}
-                {renderInput('telefone', 'Telefone', '(00) 00000-0000', formatPhone)}
-                <div className="md:col-span-2">
-                  {renderInput('email', 'E-mail', 'joao@exemplo.com', undefined, 'email')}
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-4 pt-2">
-              <h3 className="text-sm font-semibold text-indigo-600 uppercase tracking-wider">
-                Veículo
-              </h3>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                {renderInput('placa', 'Placa', 'ABC1D23', formatPlate)}
-                <div className="col-span-2 md:col-span-1">
-                  {renderInput('modelo', 'Modelo', 'Civic')}
-                </div>
-                {renderInput('ano', 'Ano', '2020', undefined, 'number')}
-                {renderInput('km', 'Quilometragem (KM)', '45000', undefined, 'number')}
-              </div>
-            </div>
-
-            <div className="space-y-4 pt-2">
-              <h3 className="text-sm font-semibold text-indigo-600 uppercase tracking-wider">
-                Localização & Status
-              </h3>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 mt-4">
+            <FormField
+              control={form.control}
+              name="nome"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Nome</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Nome completo" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <div className="grid grid-cols-2 gap-4">
               <FormField
                 control={form.control}
-                name="endereco"
+                name="telefone"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-slate-700">Endereço</FormLabel>
+                    <FormLabel>Telefone</FormLabel>
                     <FormControl>
-                      <Textarea
-                        placeholder="Rua das Flores, 123 - São Paulo, SP"
-                        className="resize-none border-slate-300 focus-visible:ring-indigo-600 h-20"
-                        {...field}
-                      />
+                      <Input placeholder="(00) 00000-0000" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-
-              {lead && (
-                <FormField
-                  control={form.control}
-                  name="status"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-slate-700">Status do Lead</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                          <SelectTrigger className="border-slate-300 focus:ring-indigo-600">
-                            <SelectValue placeholder="Selecione o status" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="Novo Lead">Novo Lead</SelectItem>
-                          <SelectItem value="Em Andamento">Em Andamento</SelectItem>
-                          <SelectItem value="Convertido">Convertido</SelectItem>
-                          <SelectItem value="Perdido">Perdido</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              )}
+              <FormField
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>E-mail</FormLabel>
+                    <FormControl>
+                      <Input placeholder="email@exemplo.com" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             </div>
-
-            <div className="flex justify-end gap-3 pt-6 border-t border-slate-100">
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="modelo"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Modelo</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Ex: Civic" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="placa"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Placa</FormLabel>
+                    <FormControl>
+                      <Input placeholder="ABC-1234" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="ano"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Ano</FormLabel>
+                    <FormControl>
+                      <Input type="number" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="km"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Quilometragem</FormLabel>
+                    <FormControl>
+                      <Input type="number" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+            <FormField
+              control={form.control}
+              name="endereco"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Endereço</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Rua, Número, Bairro" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="status"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Status</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Selecione o status" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="Novo Lead">Novo Lead</SelectItem>
+                      <SelectItem value="Em Contato">Em Contato</SelectItem>
+                      <SelectItem value="Agendamento">Agendamento</SelectItem>
+                      <SelectItem value="Negócio Fechado">Negócio Fechado</SelectItem>
+                      <SelectItem value="Negócio Perdido">Negócio Perdido</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <div className="flex justify-end pt-4">
               <Button
                 type="button"
                 variant="outline"
+                className="mr-2"
                 onClick={() => onOpenChange(false)}
-                className="text-slate-600"
-                disabled={isSaving}
               >
                 Cancelar
               </Button>
-              <Button
-                type="submit"
-                className="bg-indigo-600 hover:bg-indigo-700 shadow-sm text-white px-8"
-                disabled={isSaving}
-              >
-                {isSaving ? 'Salvando...' : 'Salvar'}
-              </Button>
+              <Button type="submit">Salvar</Button>
             </div>
           </form>
         </Form>

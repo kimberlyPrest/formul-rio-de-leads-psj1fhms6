@@ -28,7 +28,7 @@ export function Dashboard({ leads, servicos }: DashboardProps) {
   }, [leads, startOfCurrentMonth])
 
   const closedDeals = useMemo(() => {
-    return leads.filter((l) => l.status === 'Negócio Fechado' || l.status === 'Convertido').length
+    return leads.filter((l) => l.status === 'Negócio Fechado').length
   }, [leads])
 
   const conversionRate = leads.length > 0 ? (closedDeals / leads.length) * 100 : 0
