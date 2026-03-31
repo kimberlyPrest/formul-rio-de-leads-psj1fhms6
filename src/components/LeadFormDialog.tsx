@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { leadSchema, Lead } from '@/types'
@@ -22,47 +22,73 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { formatPhone, formatPlate } from '@/lib/formatters'
+import { extractFieldErrors, getErrorMessage } from '@/lib/pocketbase/errors'
+import { useToast } from '@/hooks/use-toast'
 
 interface Props {
   open: boolean
   onOpenChange: (open: boolean) => void
   lead?: Lead | null
-  onSave: (lead: Lead) => void
+  onSave: (lead: Lead) => Promise<void>
 }
 
 export function LeadFormDialog({ open, onOpenChange, lead, onSave }: Props) {
+  const { toast } = useToast()
+  const [isSaving, setIsSaving] = useState(false)
+
   const form = useForm<Lead>({
     resolver: zodResolver(leadSchema),
     defaultValues: {
-      name: '',
-      phone: '',
+      nome: '',
+      telefone: '',
       email: '',
-      plate: '',
-      model: '',
-      year: new Date().getFullYear(),
+      placa: '',
+      modelo: '',
+      ano: new Date().getFullYear(),
       km: 0,
-      address: '',
+      endereco: '',
       status: 'Novo Lead',
     },
   })
 
   useEffect(() => {
     if (open) {
-      if (lead) form.reset(lead)
-      else
+      if (lead) {
+        form.reset(lead)
+      } else {
         form.reset({
-          name: '',
-          phone: '',
+          nome: '',
+          telefone: '',
           email: '',
-          plate: '',
-          model: '',
-          year: new Date().getFullYear(),
+          placa: '',
+          modelo: '',
+          ano: new Date().getFullYear(),
           km: 0,
-          address: '',
+          endereco: '',
           status: 'Novo Lead',
         })
+      }
     }
   }, [open, lead, form])
+
+  const onSubmit = async (data: Lead) => {
+    setIsSaving(true)
+    try {
+      await onSave(data)
+      onOpenChange(false)
+    } catch (err) {
+      const fieldErrors = extractFieldErrors(err)
+      if (Object.keys(fieldErrors).length > 0) {
+        Object.entries(fieldErrors).forEach(([field, message]) => {
+          form.setError(field as any, { type: 'server', message })
+        })
+      } else {
+        toast({ title: 'Erro', description: getErrorMessage(err), variant: 'destructive' })
+      }
+    } finally {
+      setIsSaving(false)
+    }
+  }
 
   const renderInput = (
     name: any,
@@ -104,14 +130,14 @@ export function LeadFormDialog({ open, onOpenChange, lead, onSave }: Props) {
           </DialogTitle>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSave)} className="space-y-5 mt-4">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5 mt-4">
             <div className="space-y-4">
               <h3 className="text-sm font-semibold text-indigo-600 uppercase tracking-wider">
                 Informações Pessoais
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {renderInput('name', 'Nome', 'Ex: João Silva')}
-                {renderInput('phone', 'Telefone', '(00) 00000-0000', formatPhone)}
+                {renderInput('nome', 'Nome', 'Ex: João Silva')}
+                {renderInput('telefone', 'Telefone', '(00) 00000-0000', formatPhone)}
                 <div className="md:col-span-2">
                   {renderInput('email', 'E-mail', 'joao@exemplo.com', undefined, 'email')}
                 </div>
@@ -123,11 +149,11 @@ export function LeadFormDialog({ open, onOpenChange, lead, onSave }: Props) {
                 Veículo
               </h3>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                {renderInput('plate', 'Placa', 'ABC1D23', formatPlate)}
+                {renderInput('placa', 'Placa', 'ABC1D23', formatPlate)}
                 <div className="col-span-2 md:col-span-1">
-                  {renderInput('model', 'Modelo', 'Civic')}
+                  {renderInput('modelo', 'Modelo', 'Civic')}
                 </div>
-                {renderInput('year', 'Ano', '2020', undefined, 'number')}
+                {renderInput('ano', 'Ano', '2020', undefined, 'number')}
                 {renderInput('km', 'Quilometragem (KM)', '45000', undefined, 'number')}
               </div>
             </div>
@@ -138,7 +164,7 @@ export function LeadFormDialog({ open, onOpenChange, lead, onSave }: Props) {
               </h3>
               <FormField
                 control={form.control}
-                name="address"
+                name="endereco"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel className="text-slate-700">Endereço</FormLabel>
@@ -187,14 +213,16 @@ export function LeadFormDialog({ open, onOpenChange, lead, onSave }: Props) {
                 variant="outline"
                 onClick={() => onOpenChange(false)}
                 className="text-slate-600"
+                disabled={isSaving}
               >
                 Cancelar
               </Button>
               <Button
                 type="submit"
                 className="bg-indigo-600 hover:bg-indigo-700 shadow-sm text-white px-8"
+                disabled={isSaving}
               >
-                Salvar
+                {isSaving ? 'Salvando...' : 'Salvar'}
               </Button>
             </div>
           </form>

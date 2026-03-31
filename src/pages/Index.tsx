@@ -1,11 +1,14 @@
-import { useState } from 'react'
-import { Lead, mockLeads } from '@/types'
+import { useState, useEffect } from 'react'
+import { Lead } from '@/types'
 import { Button } from '@/components/ui/button'
 import { Plus, Users } from 'lucide-react'
 import { LeadTable } from '@/components/LeadTable'
 import { LeadCards } from '@/components/LeadCards'
 import { LeadFormDialog } from '@/components/LeadFormDialog'
 import { useToast } from '@/hooks/use-toast'
+import { getLeads, createLead, updateLead, deleteLead } from '@/services/leads'
+import { useRealtime } from '@/hooks/use-realtime'
+import { getErrorMessage } from '@/lib/pocketbase/errors'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,36 +21,56 @@ import {
 } from '@/components/ui/alert-dialog'
 
 export default function Index() {
-  const [leads, setLeads] = useState<Lead[]>(mockLeads)
+  const [leads, setLeads] = useState<Lead[]>([])
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingLead, setEditingLead] = useState<Lead | null>(null)
   const [leadToDelete, setLeadToDelete] = useState<Lead | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
   const { toast } = useToast()
+
+  const loadData = async () => {
+    try {
+      const data = await getLeads()
+      setLeads(data)
+    } catch (err) {
+      toast({ title: 'Erro', description: 'Falha ao carregar leads.', variant: 'destructive' })
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    loadData()
+  }, [])
+
+  useRealtime('leads', () => {
+    loadData()
+  })
 
   const openForm = (lead?: Lead) => {
     setEditingLead(lead || null)
     setIsModalOpen(true)
   }
 
-  const handleSave = (lead: Lead) => {
-    if (lead.id) {
-      setLeads(leads.map((l) => (l.id === lead.id ? lead : l)))
+  const handleSave = async (leadData: Lead) => {
+    if (editingLead?.id) {
+      await updateLead(editingLead.id, leadData)
       toast({ title: 'Lead atualizado', description: 'As informações foram salvas com sucesso.' })
     } else {
-      setLeads([
-        { ...lead, id: crypto.randomUUID(), createdAt: new Date().toISOString() },
-        ...leads,
-      ])
+      await createLead(leadData)
       toast({ title: 'Lead criado', description: 'Novo lead adicionado com sucesso.' })
     }
-    setIsModalOpen(false)
   }
 
-  const handleDelete = () => {
-    if (leadToDelete) {
-      setLeads(leads.filter((l) => l.id !== leadToDelete.id))
-      toast({ title: 'Lead excluído', description: 'O lead foi removido permanentemente.' })
-      setLeadToDelete(null)
+  const handleDelete = async () => {
+    if (leadToDelete?.id) {
+      try {
+        await deleteLead(leadToDelete.id)
+        toast({ title: 'Lead excluído', description: 'O lead foi removido permanentemente.' })
+        setLeadToDelete(null)
+      } catch (err) {
+        toast({ title: 'Erro', description: getErrorMessage(err), variant: 'destructive' })
+      }
     }
   }
 
@@ -70,7 +93,11 @@ export default function Index() {
         </Button>
       </div>
 
-      {leads.length === 0 ? (
+      {isLoading ? (
+        <div className="flex items-center justify-center h-64">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
+        </div>
+      ) : leads.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 px-4 text-center border-2 border-dashed border-slate-200 rounded-2xl bg-white/50">
           <div className="h-16 w-16 bg-indigo-50 rounded-full flex items-center justify-center mb-4 shadow-sm border border-indigo-100">
             <Users className="h-8 w-8 text-indigo-500" />
@@ -112,7 +139,7 @@ export default function Index() {
               Tem certeza que deseja excluir este lead?
             </AlertDialogTitle>
             <AlertDialogDescription className="text-slate-500">
-              Esta ação não pode ser desfeita. O lead <strong>{leadToDelete?.name}</strong> será
+              Esta ação não pode ser desfeita. O lead <strong>{leadToDelete?.nome}</strong> será
               permanentemente removido do sistema.
             </AlertDialogDescription>
           </AlertDialogHeader>

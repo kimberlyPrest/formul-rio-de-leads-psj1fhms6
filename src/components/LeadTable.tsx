@@ -35,15 +35,17 @@ export function LeadTable({ leads, onEdit, onDelete }: LeadTableProps) {
         <TableBody>
           {leads.map((lead) => (
             <TableRow key={lead.id} className="transition-colors hover:bg-slate-50 group">
-              <TableCell className="font-medium text-slate-900">{lead.name}</TableCell>
-              <TableCell className="text-slate-600">{lead.phone}</TableCell>
+              <TableCell className="font-medium text-slate-900">{lead.nome}</TableCell>
+              <TableCell className="text-slate-600">{lead.telefone}</TableCell>
               <TableCell className="text-slate-600">
-                {lead.model} <span className="text-slate-400 text-xs ml-1">({lead.plate})</span>
+                {lead.modelo} <span className="text-slate-400 text-xs ml-1">({lead.placa})</span>
               </TableCell>
               <TableCell>
                 <StatusBadge status={lead.status} />
               </TableCell>
-              <TableCell className="text-slate-500">{formatDate(lead.createdAt)}</TableCell>
+              <TableCell className="text-slate-500">
+                {lead.created ? formatDate(lead.created) : '-'}
+              </TableCell>
               <TableCell className="text-right">
                 <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                   <Button

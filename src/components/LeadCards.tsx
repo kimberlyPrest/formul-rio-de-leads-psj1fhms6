@@ -18,9 +18,10 @@ export function LeadCards({ leads, onEdit, onDelete }: LeadCardsProps) {
         <Card key={lead.id} className="border-slate-200 shadow-sm overflow-hidden">
           <div className="flex items-center justify-between p-4 border-b bg-slate-50/50">
             <div>
-              <h3 className="font-semibold text-slate-900 text-base">{lead.name}</h3>
+              <h3 className="font-semibold text-slate-900 text-base">{lead.nome}</h3>
               <div className="flex items-center text-xs text-slate-500 mt-1">
-                <Calendar className="h-3 w-3 mr-1" /> {formatDate(lead.createdAt)}
+                <Calendar className="h-3 w-3 mr-1" />{' '}
+                {lead.created ? formatDate(lead.created) : '-'}
               </div>
             </div>
             <StatusBadge status={lead.status} />
@@ -29,11 +30,11 @@ export function LeadCards({ leads, onEdit, onDelete }: LeadCardsProps) {
             <div className="space-y-3">
               <div className="flex items-center text-sm text-slate-600">
                 <Phone className="h-4 w-4 mr-2 text-slate-400" />
-                {lead.phone}
+                {lead.telefone}
               </div>
               <div className="flex items-center text-sm text-slate-600">
                 <Car className="h-4 w-4 mr-2 text-slate-400" />
-                {lead.model} <span className="text-slate-400 ml-1">({lead.plate})</span>
+                {lead.modelo} <span className="text-slate-400 ml-1">({lead.placa})</span>
               </div>
             </div>
             <div className="flex items-center justify-end gap-2 mt-4 pt-4 border-t border-slate-100">
